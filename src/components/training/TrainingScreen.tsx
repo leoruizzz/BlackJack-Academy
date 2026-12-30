@@ -1,7 +1,8 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
-import { Flame, Pause, Play, Square, Trophy } from 'lucide-react';
+import { ChevronDown, Flame, Pause, Play, Square, Trophy } from 'lucide-react';
+import { useIsMobile } from '@/lib/useMediaQuery';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cardName, formatSigned, hiLoValue, runningCount, trueCount } from '@/engine';
 import { DISCARD, SHOE_MOUTH } from '@/animation/layout';
@@ -94,7 +95,7 @@ function TrainingScene() {
   );
 }
 
-function SessionControls() {
+function SessionControls({ className = 'w-[300px]' }: { className?: string }) {
   const settings = useTrainingStore((s) => s.settings);
   const status = useTrainingStore((s) => s.status);
   const update = useTrainingStore((s) => s.updateSettings);
@@ -106,7 +107,7 @@ function SessionControls() {
   const countdown = settings.mode === 'countdown';
 
   return (
-    <Panel className="w-[300px] p-4">
+    <Panel className={`${className} p-4`}>
       <div className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">Session</div>
       <Field label="Exercise">
         <Segmented<TrainingMode>
@@ -187,7 +188,7 @@ function SessionControls() {
   );
 }
 
-function StatsPanel() {
+function StatsPanel({ className = 'w-[300px]' }: { className?: string }) {
   const dealt = useTrainingStore((s) => s.dealt);
   const totalCards = useTrainingStore((s) => s.totalCards);
   const reveal = useTrainingStore((s) => s.settings.revealCount);
@@ -199,7 +200,7 @@ function StatsPanel() {
   const correct = history.filter((h) => h.running.correct).length;
 
   return (
-    <Panel className="w-[300px] p-4">
+    <Panel className={`${className} p-4`}>
       <div className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">Live</div>
       <div className="grid grid-cols-3 gap-2">
         {[
@@ -290,7 +291,7 @@ function CheckpointDialog() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0, transition: { delay: status === 'checkpoint' ? 0.4 : 0 } }}
           exit={{ opacity: 0, y: 12 }}
-          className="w-[520px]"
+          className="w-[calc(100vw-1rem)] max-w-[520px]"
         >
           <Panel className="p-5">
             {status === 'checkpoint' ? (
@@ -409,6 +410,13 @@ export function TrainingScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, [status, pause, resume]);
 
+  const mobile = useIsMobile();
+  const [mobilePanel, setMobilePanel] = useState<'session' | 'stats' | null>('session');
+  // On a phone the settings fold away once the cards start coming.
+  useEffect(() => {
+    if (status === 'running') setMobilePanel(null);
+  }, [status]);
+
   // Leaving the page pauses the drill instead of dealing in the background.
   useEffect(() => () => useTrainingStore.getState().pause(), []);
 
@@ -418,18 +426,43 @@ export function TrainingScreen() {
       <main className="relative min-h-0 flex-1">
         <TrainingScene />
         <div className="pointer-events-none absolute inset-0">
-          <div className="pointer-events-auto absolute left-4 top-4 max-h-[calc(100%-2rem)] overflow-y-auto">
-            <SessionControls />
-          </div>
-          <div className="pointer-events-auto absolute right-4 top-4">
-            <StatsPanel />
-          </div>
+          {mobile ? (
+            <div className="pointer-events-auto absolute inset-x-2 top-2 flex max-h-[calc(100%-1rem)] max-w-[420px] flex-col gap-2">
+              <div className="flex gap-2">
+                {(['session', 'stats'] as const).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setMobilePanel(mobilePanel === id ? null : id)}
+                    aria-expanded={mobilePanel === id}
+                    className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ring-1 backdrop-blur ${mobilePanel === id ? 'bg-emerald-800/90 text-white ring-emerald-400/50' : 'bg-black/60 text-stone-100 ring-white/15'}`}
+                  >
+                    {id === 'session' ? 'Session' : 'Live stats'}
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${mobilePanel === id ? 'rotate-180' : ''}`} />
+                  </button>
+                ))}
+              </div>
+              <div className="min-h-0 overflow-y-auto">
+                {mobilePanel === 'session' && <SessionControls className="w-full" />}
+                {mobilePanel === 'stats' && <StatsPanel className="w-full" />}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="pointer-events-auto absolute left-4 top-4 max-h-[calc(100%-2rem)] overflow-y-auto">
+                <SessionControls />
+              </div>
+              <div className="pointer-events-auto absolute right-4 top-4">
+                <StatsPanel />
+              </div>
+            </>
+          )}
           <div className="pointer-events-auto absolute bottom-6 left-1/2 -translate-x-1/2">
             <CheckpointDialog />
           </div>
           {status === 'idle' && (
             <div className="absolute bottom-10 left-1/2 -translate-x-1/2 text-center">
-              <p className="rounded-full bg-black/60 px-5 py-2 text-sm font-semibold text-stone-200">Pick your settings and press Start. Keep the running count in your head.</p>
+              <p className="hidden rounded-full bg-black/60 px-5 py-2 text-sm font-semibold text-stone-200 md:block">Pick your settings and press Start. Keep the running count in your head.</p>
             </div>
           )}
         </div>

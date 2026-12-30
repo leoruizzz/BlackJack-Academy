@@ -27,7 +27,7 @@ export function MiniCard({ card, showTag = true }: { card: Card; showTag?: boole
 }
 
 /** Every card seen since the shuffle, newest first, with its Hi-Lo tag. */
-export function CardHistory() {
+export function CardHistory({ className = 'w-[300px]' }: { className?: string }) {
   const seen = useGameStore((s) => s.presentation.seen);
   const showCount = useGameStore((s) => s.settings.showCount);
   const showHistory = useGameStore((s) => s.settings.showHistory);
@@ -37,7 +37,7 @@ export function CardHistory() {
   const recent = seen.slice(-40).reverse();
 
   return (
-    <Panel className="w-[300px] p-3">
+    <Panel className={`${className} p-3`}>
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between" aria-expanded={open}>
         <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">
           <History className="h-3.5 w-3.5" /> Cards seen

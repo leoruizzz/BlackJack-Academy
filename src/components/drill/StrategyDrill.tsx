@@ -383,10 +383,11 @@ export function StrategyDrill() {
       <TopBar active="drill" />
       <main className="flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,#2a1d12_0%,#0b0a08_55%,#050806_100%)]">
         <div className="mx-auto grid max-w-[1400px] gap-4 p-4 lg:grid-cols-[300px_minmax(0,1fr)_320px]">
-          <div className="lg:sticky lg:top-4 lg:self-start">
+          <div className="order-2 lg:sticky lg:top-4 lg:order-none lg:self-start">
             <SettingsPanel />
           </div>
-          <div className="flex min-w-0 flex-col gap-4">
+          {/* On a phone the hand comes first; the settings and stats follow below. */}
+          <div className="order-1 flex min-w-0 flex-col gap-4 lg:order-none">
             {q ? (
               <>
                 <HandView q={q} />
@@ -406,7 +407,7 @@ export function StrategyDrill() {
               Want the full chart or the list of count plays? <Link href="/learn#basic-strategy-chart" className="text-emerald-300 hover:underline">Open the Learn page</Link>.
             </p>
           </div>
-          <div className="lg:sticky lg:top-4 lg:self-start">
+          <div className="order-3 lg:sticky lg:top-4 lg:order-none lg:self-start">
             <StatsPanel />
           </div>
         </div>

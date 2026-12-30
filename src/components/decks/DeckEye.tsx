@@ -1,7 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Check, Eye, Flame, RotateCcw, X } from 'lucide-react';
+import { Check, ChevronDown, Eye, Flame, RotateCcw, X } from 'lucide-react';
+import { useIsMobile } from '@/lib/useMediaQuery';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CARD_T } from '@/animation/layout3d';
 import { TopBar } from '../hud/TopBar';
@@ -75,6 +76,8 @@ export function DeckEye() {
   const [mode, setMode] = useState<Mode>('learn');
   const [totalDecks, setTotalDecks] = useState(6);
   const [guide, setGuide] = useState(false);
+  const mobile = useIsMobile();
+  const [panelOpen, setPanelOpen] = useState(true);
   const [learnDecks, setLearnDecks] = useState(1);
   const [question, setQuestion] = useState<Question>({ discarded: 130, rc: 4, left: 3.5, divRc: 7 });
   const [askedAt, setAskedAt] = useState(0);
@@ -155,12 +158,19 @@ export function DeckEye() {
         <DeckEyeScene trayCards={trayCards} shoeCards={shoeCards} decks={totalDecks} guide={showLines} cutFromMouth={(totalDecks * 52 * 0.75 - trayCards) * CARD_T} />
 
         <div className="pointer-events-none absolute inset-0 p-4">
-          <Panel className="pointer-events-auto absolute left-4 top-4 w-[320px] p-4">
-            <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">
+          <Panel className={`pointer-events-auto absolute p-4 ${mobile ? 'inset-x-2 top-2 max-h-[calc(100%-1rem)] max-w-[420px] overflow-y-auto p-3' : 'left-4 top-4 w-[320px]'}`}>
+            <button type="button" onClick={() => mobile && setPanelOpen(!panelOpen)} className="mb-1 flex w-full items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-emerald-300" aria-expanded={panelOpen}>
               <Eye className="h-4 w-4" /> Deck eye
-            </div>
+              {mobile && (
+                <>
+                  <span className="ml-1 normal-case tracking-normal text-stone-300">· {MODE_LABEL[mode]}</span>
+                  <ChevronDown className={`ml-auto h-4 w-4 text-stone-400 transition-transform ${panelOpen ? 'rotate-180' : ''}`} />
+                </>
+              )}
+            </button>
+            {(!mobile || panelOpen) && (<>
             <p className="mb-3 text-xs leading-relaxed text-stone-400">{MODE_HINT[mode]}</p>
-            <Segmented options={(Object.keys(MODE_LABEL) as Mode[]).map((m) => ({ value: m, label: MODE_LABEL[m] }))} value={mode} onChange={setMode} />
+            <Segmented options={(Object.keys(MODE_LABEL) as Mode[]).map((m) => ({ value: m, label: MODE_LABEL[m] }))} value={mode} onChange={(m) => { setMode(m); if (mobile) setPanelOpen(false); }} />
             <div className="mt-3">
               <div className="mb-1.5 text-sm font-semibold text-stone-100">Decks in the shoe</div>
               <Segmented options={[{ value: 6, label: '6 decks' }, { value: 8, label: '8 decks' }]} value={totalDecks} onChange={(d) => { setTotalDecks(d); setLearnDecks((x) => Math.min(x, d - 0.5)); }} />
@@ -195,6 +205,7 @@ export function DeckEye() {
               </div>
             )}
             <p className="mt-3 text-[11px] leading-relaxed text-stone-500">Drag to look around · scroll to lean in · a miss of half a deck (or 0.5 of true count) or less counts as correct.</p>
+            </>)}
           </Panel>
         </div>
       </main>

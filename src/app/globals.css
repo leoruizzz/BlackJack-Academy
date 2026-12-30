@@ -62,3 +62,11 @@ button:not(:disabled) {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Horizontal scrollers on phones (top nav, chip tray) without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

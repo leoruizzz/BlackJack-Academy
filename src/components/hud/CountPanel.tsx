@@ -20,7 +20,7 @@ function Stat({ label, value, tip, tone = 'neutral' }: { label: string; value: s
 }
 
 /** Hi-Lo running count, true count, decks remaining and shoe penetration — all from visible cards only. */
-export function CountPanel() {
+export function CountPanel({ className = 'w-[300px]' }: { className?: string }) {
   const presentation = useGameStore((s) => s.presentation);
   const cutCardIndex = useGameStore((s) => s.game.cutCardIndex);
   const casinoMode = useGameStore((s) => s.settings.casinoMode);
@@ -58,7 +58,7 @@ export function CountPanel() {
   };
 
   return (
-    <Panel className="w-[300px] p-3">
+    <Panel className={`${className} p-3`}>
       <div className="mb-2 flex items-center justify-between">
         <div className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">{casinoMode ? 'Casino mode' : 'Hi-Lo count'}</div>
         {!casinoMode && <button

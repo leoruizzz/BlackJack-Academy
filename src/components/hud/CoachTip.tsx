@@ -16,7 +16,8 @@ function countAdvice(tc: number): string {
 }
 
 /** Contextual basic-strategy advice and a bet suggestion between hands. Can be hidden. */
-export function CoachTip() {
+/** `compact` is the phone version: full width, no link, no keyboard tips. */
+export function CoachTip({ compact = false }: { compact?: boolean }) {
   const game = useGameStore((s) => s.game);
   const busy = useGameStore((s) => isBusy(s));
   const coachTips = useGameStore((s) => s.settings.coachTips);
@@ -58,7 +59,7 @@ export function CoachTip() {
   return (
     <AnimatePresence mode="wait">
       <motion.div key={advice ? `a-${advice.action}-${game.activeHandIndex}-${game.hands[game.activeHandIndex]?.cards.length}` : 'between'} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.2 }}>
-        <Panel className="w-[320px] p-3">
+        <Panel className={compact ? 'w-full p-2.5' : 'w-[320px] p-3'}>
           <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
             <GraduationCap className="h-4 w-4" /> Coach
             {decisions.total > 0 && <span className="ml-auto text-[10px] tracking-normal text-stone-400">Strategy {decisions.correct}/{decisions.total}</span>}
@@ -73,8 +74,8 @@ export function CoachTip() {
           </div>
           {advice ? (
             <>
-              <div className="font-sans text-lg font-black text-amber-50">{advice.title}</div>
-              <p className="mt-0.5 text-sm leading-snug text-stone-300">{advice.reason}</p>
+              <div className={`font-sans font-black text-amber-50 ${compact ? 'text-base' : 'text-lg'}`}>{advice.title}</div>
+              <p className={`mt-0.5 leading-snug text-stone-300 ${compact ? 'text-xs' : 'text-sm'}`}>{advice.reason}</p>
             </>
           ) : showCount && seen.length > 0 ? (
             <>
@@ -106,12 +107,14 @@ export function CoachTip() {
             </>
           ) : (
             <p className="text-sm leading-snug text-stone-300">
-              Table minimum {formatChips(tableMinimum)}. Pick your chips, then press Deal (or Enter). Keyboard: H hit · S stand · D double · P split · R surrender.
+              Table minimum {formatChips(tableMinimum)}. {compact ? 'Tap your chips, then Deal.' : 'Pick your chips, then press Deal (or Enter). Keyboard: H hit · S stand · D double · P split · R surrender.'}
             </p>
           )}
-          <Link href="/learn" className="mt-2 inline-block text-xs font-semibold text-emerald-300 hover:underline">
-            Why? Open the strategy guide →
-          </Link>
+          {!compact && (
+            <Link href="/learn" className="mt-2 inline-block text-xs font-semibold text-emerald-300 hover:underline">
+              Why? Open the strategy guide →
+            </Link>
+          )}
         </Panel>
       </motion.div>
     </AnimatePresence>
@@ -137,7 +140,7 @@ export function FeedbackToast() {
           initial={{ opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
-          className={`flex w-[420px] items-start gap-3 rounded-2xl border px-4 py-3 shadow-2xl backdrop-blur-md ${
+          className={`flex w-[calc(100vw-1rem)] items-start gap-3 rounded-2xl md:w-[420px] border px-4 py-3 shadow-2xl backdrop-blur-md ${
             feedback.tone === 'good' ? 'border-emerald-400/40 bg-emerald-950/90' : feedback.tone === 'warn' ? 'border-amber-400/40 bg-[#2a1d08]/95' : 'border-white/15 bg-stone-900/95'
           }`}
           role="status"

@@ -37,6 +37,7 @@ import { useGameStore } from '@/store/gameStore';
 import { chipBreakdown, formatChips } from '../table/Chip';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { DealerSlot, PlayersSlot } from './DealerModel';
+import { useIsTouch } from '@/lib/useMediaQuery';
 import { cardBackTexture, cardEdgeTexture, cardFaceTexture, chipSideTexture, chipTopTexture, feltTexture } from './textures';
 
 /* ------------------------------------------------------------------ */
@@ -960,7 +961,8 @@ function Speech() {
 /* ------------------------------------------------------------------ */
 
 export function CameraRig() {
-  const { camera, gl } = useThree();
+  const { camera, gl, size } = useThree();
+  const baseFov = useRef<number | null>(null);
   const seat = useGameStore((s) => s.game.table.playerSeat);
   const seats = useGameStore((s) => seatCount(s.game.table));
   const spots = useGameStore((s) => s.game.table.playerSpots ?? 1);
@@ -970,7 +972,19 @@ export function CameraRig() {
   useEffect(() => {
     const el = gl.domElement;
     el.style.cursor = 'grab';
+    el.style.touchAction = 'none'; // dragging on a phone turns the view instead of scrolling the page
+    let lastTap = 0;
     const down = (e: PointerEvent) => {
+      // Phones have no double-click: two quick taps re-center the view.
+      if (e.pointerType === 'touch') {
+        const now = performance.now();
+        if (now - lastTap < 320) {
+          look.current.yaw = 0;
+          look.current.pitch = 0;
+          look.current.lean = 0;
+        }
+        lastTap = now;
+      }
       look.current.dragging = true;
       look.current.x = e.clientX;
       look.current.y = e.clientY;
@@ -1015,6 +1029,21 @@ export function CameraRig() {
   const cur = useRef({ yaw: 0, pitch: 0, lean: 0 });
   useFrame((_, dt) => {
     const eye = v3(eyePosition({ seat, seats, spots }));
+    // A phone held upright sees very little side to side: widen the lens and sit back a little
+    // so the whole table (dealer, both sides, tray and shoe) still fits.
+    const pc = camera as THREE.PerspectiveCamera;
+    if (baseFov.current === null) baseFov.current = pc.fov;
+    const aspect = size.width / Math.max(1, size.height);
+    const portrait = Math.max(0, Math.min(1, (1.25 - aspect) / 0.75));
+    const wantFov = portrait > 0 ? Math.min(92, Math.max(baseFov.current, (2 * Math.atan(Math.tan((32 * Math.PI) / 180) / aspect) * 180) / Math.PI)) : baseFov.current;
+    if (Math.abs(pc.fov - wantFov) > 0.1) {
+      pc.fov = wantFov;
+      pc.updateProjectionMatrix();
+    }
+    if (portrait > 0) {
+      const out = new THREE.Vector3(eye.x - TABLE_CENTER[0], 0, eye.z - TABLE_CENTER[2]).normalize();
+      eye.addScaledVector(out, 0.1 * portrait).add(new THREE.Vector3(0, 0.2 * portrait, 0));
+    }
     cur.current.lean += (look.current.lean - cur.current.lean) * (1 - Math.exp(-dt * 6));
     if (cur.current.lean > 0.001) {
       // Lean along where you're looking (flat), up to ~30 cm forward and a bit lower.
@@ -1030,7 +1059,7 @@ export function CameraRig() {
     const k = 1 - Math.exp(-dt * 8);
     cur.current.yaw += (look.current.yaw - cur.current.yaw) * k;
     cur.current.pitch += (look.current.pitch - cur.current.pitch) * k;
-    const f = v3(LOOK_TARGET).sub(camera.position).normalize();
+    const f = v3(LOOK_TARGET).add(new THREE.Vector3(0, -0.14 * portrait, 0.06 * portrait)).sub(camera.position).normalize();
     const h = Math.atan2(f.x, f.z) + cur.current.yaw;
     const v = Math.max(-1.2, Math.min(0.6, Math.asin(f.y) - cur.current.pitch));
     const dir = new THREE.Vector3(Math.cos(v) * Math.sin(h), Math.sin(v), Math.cos(v) * Math.cos(h));
@@ -1044,13 +1073,14 @@ export function CameraRig() {
 /** Shown for a few seconds, then fades so it never covers the dealer. */
 export function LookHint() {
   const [show, setShow] = useState(true);
+  const touch = useIsTouch();
   useEffect(() => {
     const t = setTimeout(() => setShow(false), 7000);
     return () => clearTimeout(t);
   }, []);
   return (
     <div className={`pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-[11px] font-semibold text-stone-300 transition-opacity duration-1000 ${show ? 'opacity-100' : 'opacity-0'}`}>
-      Drag to look around · scroll to lean in · double-click to re-center
+      {touch ? 'Drag to look around · double-tap to re-center' : 'Drag to look around · scroll to lean in · double-click to re-center'}
     </div>
   );
 }
