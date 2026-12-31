@@ -79,16 +79,35 @@ export const BET_RAMP: { minTc: number; units: number }[] = [
   { minTc: 2, units: 2 },
 ];
 
+/** Bankroll divided by this gives one betting unit (a common, fairly safe choice for Hi-Lo counters). */
+export const UNIT_DIVISOR = 400;
+
 /**
- * Suggested bet for a true count: the table minimum up to TC +1, then 2 / 4 / 6 / 8 units.
+ * One betting unit for a bankroll: bankroll ÷ 400, rounded down to whole table minimums,
+ * never below the table minimum.
+ */
+export function bettingUnit(bankroll: number, tableMinimum: number, divisor = UNIT_DIVISOR): number {
+  if (!Number.isFinite(bankroll) || bankroll <= 0) return tableMinimum;
+  return Math.max(tableMinimum, Math.floor(bankroll / divisor / tableMinimum) * tableMinimum);
+}
+
+/**
+ * Suggested bet for a true count: one unit up to TC +1, then 2 / 4 / 6 / 8 units.
+ * The unit is the table minimum unless you pass a bigger one (see `bettingUnit`).
  * With `bankroll`, the bet is capped at a fifth of it (in whole minimums, never below one minimum)
  * so a single hand can't wipe out a small bankroll.
  */
-export function suggestedBet(tc: number, tableMinimum: number, bankroll?: number): { amount: number; units: number; capped: boolean } {
+export function suggestedBet(
+  tc: number,
+  tableMinimum: number,
+  bankroll?: number,
+  unit: number = tableMinimum,
+): { amount: number; units: number; unit: number; capped: boolean } {
   const t = Math.floor(tc + 1e-9);
   const step = BET_RAMP.find((s) => t >= s.minTc);
   const units = step ? step.units : 1;
-  let amount = units * tableMinimum;
+  const u = Math.max(tableMinimum, unit);
+  let amount = units * u;
   let capped = false;
   if (bankroll !== undefined) {
     const cap = Math.max(tableMinimum, Math.floor(bankroll / 5 / tableMinimum) * tableMinimum);
@@ -97,5 +116,5 @@ export function suggestedBet(tc: number, tableMinimum: number, bankroll?: number
       capped = true;
     }
   }
-  return { amount, units: amount / tableMinimum, capped };
+  return { amount, units: Math.round((amount / u) * 100) / 100, unit: u, capped };
 }

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { RotateCcw, Shuffle, X } from 'lucide-react';
 import { DECK_OPTIONS, type BlackjackPayout, type BotSkill } from '@/engine';
 import { SPEED_LABEL, type AnimationSpeed } from '@/animation/timeline';
-import { flushAnimations, isBusy, seatedBots, useGameStore, type FeltColor, type TableView } from '@/store/gameStore';
+import { flushAnimations, isBusy, seatedBots, useGameStore, type BetUnitMode, type FeltColor, type TableView } from '@/store/gameStore';
 import { Field, Segmented, Toggle } from '../ui/controls';
 import { formatChips, TABLE_MINIMUMS } from '../table/Chip';
 
@@ -202,8 +202,21 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
                   />
                 </Field>
                 <StartingChipsField locked={locked} />
+                <Field label="Coach's betting unit">
+                  <Segmented<BetUnitMode>
+                    options={[
+                      { value: 'bankroll', label: 'By bankroll' },
+                      { value: 'minimum', label: 'Table minimum' },
+                    ]}
+                    value={settings.betUnit}
+                    onChange={(betUnit) => updateSettings({ betUnit })}
+                  />
+                </Field>
                 <p className="text-xs text-stone-400">
-                  The coach suggests your bet from the true count: the minimum up to TC +1, then 2× at +2, 4× at +3, 6× at +4 and 8× from +5 — never more than a fifth of your chips.
+                  {settings.betUnit === 'bankroll'
+                    ? 'One unit = your chips at the last shuffle ÷ 400, in whole minimums (never below the minimum). It goes up or down with your bankroll at each new shoe.'
+                    : 'One unit = the table minimum, whatever your bankroll.'}{' '}
+                  The coach bets 1 unit up to TC +1, then 2 at +2, 4 at +3, 6 at +4 and 8 from +5 — never more than a fifth of your chips.
                 </p>
               </section>
 

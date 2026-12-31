@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../src/engine/cards';
-import { decksRemaining, estimateDecksRemaining, formatSigned, gradeTrueCount, hiLoValue, runningCount, suggestedBet, trueCount } from '../src/engine/counting';
+import { bettingUnit, decksRemaining, estimateDecksRemaining, formatSigned, gradeTrueCount, hiLoValue, runningCount, suggestedBet, trueCount } from '../src/engine/counting';
 import { availableActions, createGame, playerAction, startRound } from '../src/engine/game';
 import { applyEvents, beginEvent, endEvent, initialPresentation } from '../src/engine/presentation';
 import { cards } from './helpers';
@@ -129,15 +129,38 @@ describe('bet ramp', () => {
     expect(suggestedBet(2.9, 50).amount).toBe(100);
     expect(suggestedBet(3, 50).amount).toBe(200);
     expect(suggestedBet(4.2, 50).amount).toBe(300);
-    expect(suggestedBet(7, 50)).toEqual({ amount: 400, units: 8, capped: false });
+    expect(suggestedBet(7, 50)).toEqual({ amount: 400, units: 8, capped: false, unit: 50 });
     expect(suggestedBet(3, 25).amount).toBe(100);
   });
 
   it('caps the bet at a fifth of the bankroll, in whole minimums', () => {
-    expect(suggestedBet(5, 50, 1000)).toEqual({ amount: 200, units: 4, capped: true });
-    expect(suggestedBet(5, 50, 500)).toEqual({ amount: 100, units: 2, capped: true });
-    expect(suggestedBet(5, 50, 120)).toEqual({ amount: 50, units: 1, capped: true });
-    expect(suggestedBet(2, 50, 1000)).toEqual({ amount: 100, units: 2, capped: false });
+    expect(suggestedBet(5, 50, 1000)).toEqual({ amount: 200, units: 4, capped: true, unit: 50 });
+    expect(suggestedBet(5, 50, 500)).toEqual({ amount: 100, units: 2, capped: true, unit: 50 });
+    expect(suggestedBet(5, 50, 120)).toEqual({ amount: 50, units: 1, capped: true, unit: 50 });
+    expect(suggestedBet(2, 50, 1000)).toEqual({ amount: 100, units: 2, capped: false, unit: 50 });
     expect(suggestedBet(5, 50, 10000).amount).toBe(400);
+  });
+});
+
+describe('betting unit from the bankroll', () => {
+  it('is bankroll ÷ 400 in whole minimums, never below the minimum', () => {
+    expect(bettingUnit(1000, 50)).toBe(50);
+    expect(bettingUnit(13200, 50)).toBe(50);
+    expect(bettingUnit(25000, 50)).toBe(50);
+    expect(bettingUnit(40000, 50)).toBe(100);
+    expect(bettingUnit(59999, 50)).toBe(100);
+    expect(bettingUnit(100000, 50)).toBe(250);
+    expect(bettingUnit(100000, 25)).toBe(250);
+    expect(bettingUnit(0, 50)).toBe(50);
+  });
+
+  it('scales the ramp with the unit', () => {
+    expect(suggestedBet(0, 50, 40000, 100)).toEqual({ amount: 100, units: 1, unit: 100, capped: false });
+    expect(suggestedBet(3, 50, 40000, 100).amount).toBe(400);
+    expect(suggestedBet(5, 50, 100000, 250).amount).toBe(2000);
+    // A unit below the minimum is lifted to the minimum.
+    expect(suggestedBet(2, 50, 1000, 10).amount).toBe(100);
+    // Still capped at a fifth of what you have now (after a bad run within the shoe).
+    expect(suggestedBet(5, 50, 3000, 250)).toEqual({ amount: 600, units: 2.4, unit: 250, capped: true });
   });
 });

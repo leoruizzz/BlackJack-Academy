@@ -4,15 +4,15 @@ import { AnimatePresence, motion } from 'motion/react';
 import { EyeOff, GraduationCap, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
-import { formatSigned, recommend, runningCount, suggestedBet, trueCount } from '@/engine';
+import { bettingUnit, formatSigned, recommend, runningCount, suggestedBet, trueCount, UNIT_DIVISOR } from '@/engine';
 import { formatChips } from '../table/Chip';
 import { isBusy, useGameStore } from '@/store/gameStore';
 import { Panel } from '../ui/controls';
 
 function countAdvice(tc: number): string {
   if (tc >= 2) return `True count ${formatSigned(tc, 1)}: the shoe is rich in tens and aces. Time to raise your bet.`;
-  if (tc <= -1) return `True count ${formatSigned(tc, 1)}: lots of high cards are gone. Bet the table minimum.`;
-  return `True count ${formatSigned(tc, 1)}: roughly neutral. Bet the table minimum.`;
+  if (tc <= -1) return `True count ${formatSigned(tc, 1)}: lots of high cards are gone. Bet one unit, your smallest bet.`;
+  return `True count ${formatSigned(tc, 1)}: roughly neutral. Bet one unit.`;
 }
 
 /** Contextual basic-strategy advice and a bet suggestion between hands. Can be hidden. */
@@ -33,7 +33,17 @@ export function CoachTip({ compact = false }: { compact?: boolean }) {
 
   const advice = useMemo(() => (game.phase === 'player' ? recommend(game) : null), [game]);
   const tc = trueCount(runningCount(seen), totalCards - seen.length);
-  const bet = suggestedBet(tc, tableMinimum, game.bankroll);
+  const betUnit = useGameStore((s) => s.settings.betUnit);
+  // The unit is set once per shoe, from the chips you had when it was shuffled.
+  const unitBankroll = game.shoeStartBankroll ?? game.bankroll;
+  const unit = betUnit === 'bankroll' ? bettingUnit(unitBankroll, tableMinimum) : tableMinimum;
+  const bet = suggestedBet(tc, tableMinimum, game.bankroll, unit);
+  const unitLine =
+    betUnit === 'bankroll'
+      ? unit > tableMinimum
+        ? `1 unit = ${formatChips(unit)} (${formatChips(unitBankroll)} ÷ ${UNIT_DIVISOR})`
+        : `1 unit = ${formatChips(unit)}, the minimum (${formatChips(unitBankroll)} ÷ ${UNIT_DIVISOR} is less)`
+      : `1 unit = ${formatChips(unit)}, the table minimum`;
   const spots = useGameStore((s) => s.settings.spots);
   // Two hands at a good count: each about ¾ of the one-hand bet (more money out, less swing than one big bet).
   const twoHands = tc >= 2;
@@ -86,9 +96,10 @@ export function CoachTip({ compact = false }: { compact?: boolean }) {
                   <div className="font-sans text-lg font-black tabular-nums text-amber-50">
                     {wantSpots === 2 ? `2 hands × ${formatChips(wantBet)}` : formatChips(bet.amount)}{' '}
                     <span className="text-xs font-semibold text-stone-400">
-                      {wantSpots === 2 ? '(¾ of one big bet on each)' : `(${bet.units}× minimum${bet.capped ? ' · capped at ⅕ of your chips' : ''})`}
+                      {wantSpots === 2 ? '(¾ of one big bet on each)' : bet.capped ? '(capped at ⅕ of your chips)' : `(${bet.units} ${bet.units === 1 ? 'unit' : 'units'})`}
                     </span>
                   </div>
+                  <div className="text-[11px] leading-snug text-stone-400" title="Set from your chips at the last shuffle">{unitLine}</div>
                   {spots === 2 && wantSpots === 1 && <div className="text-[11px] text-stone-400">Count is low: back to one hand.</div>}
                 </div>
                 {(pendingBet !== wantBet || spots !== wantSpots) && canAfford && (
@@ -98,7 +109,7 @@ export function CoachTip({ compact = false }: { compact?: boolean }) {
                       if (spots !== wantSpots) updateSettings({ spots: wantSpots });
                       setBet(wantBet);
                     }}
-                    className="rounded-lg bg-amber-300 px-3 py-1.5 text-xs font-black text-amber-950 hover:bg-amber-200"
+                    className="shrink-0 whitespace-nowrap rounded-lg bg-amber-300 px-3 py-1.5 text-xs font-black text-amber-950 hover:bg-amber-200"
                   >
                     Use it
                   </button>

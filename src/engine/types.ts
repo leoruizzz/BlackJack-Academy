@@ -125,6 +125,8 @@ export interface GameState {
   seen: Card[];
   shuffleCount: number;
   bankroll: number;
+  /** Chips you had when this shoe was shuffled. The coach sizes its betting unit from it, once per shoe. */
+  shoeStartBankroll?: number;
   phase: Phase;
   hands: PlayerHand[];
   activeHandIndex: number;

@@ -51,7 +51,11 @@ export interface Settings {
   casinoMode: boolean;
   /** Play with casino hand signals through the webcam. */
   handSignals: boolean;
+  /** Coach's betting unit: 'bankroll' = your chips at the start of the shoe ÷ 400; 'minimum' = always the table minimum. */
+  betUnit: BetUnitMode;
 }
+
+export type BetUnitMode = 'bankroll' | 'minimum';
 
 export type FeltColor = 'teal' | 'green' | 'blue';
 
@@ -207,7 +211,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     current: null,
     currentDuration: 0,
     cue: IDLE_CUE,
-    settings: { speed: 'normal', showCount: true, coachTips: true, mistakeAlerts: true, showHistory: true, deckGuide: false, tableMinimum: 50, startingChips: DEFAULT_STARTING_CHIPS, bots: DEFAULT_TABLE_SETTINGS.bots, seat: DEFAULT_TABLE_SETTINGS.seat, spots: 1, botSkill: DEFAULT_TABLE_SETTINGS.botSkill, view: 'seated', felt: 'teal', casinoMode: false, handSignals: false },
+    settings: { speed: 'normal', showCount: true, coachTips: true, mistakeAlerts: true, showHistory: true, deckGuide: false, tableMinimum: 50, startingChips: DEFAULT_STARTING_CHIPS, bots: DEFAULT_TABLE_SETTINGS.bots, seat: DEFAULT_TABLE_SETTINGS.seat, spots: 1, botSkill: DEFAULT_TABLE_SETTINGS.botSkill, view: 'seated', felt: 'teal', casinoMode: false, handSignals: false, betUnit: 'bankroll' },
     pendingBet: 50,
     error: null,
     feedback: null,
@@ -320,6 +324,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
         // Older saves stored the seat as first / middle / third base.
         if (typeof saved.seat === 'string') saved.seat = seatIndex(saved.seat, saved.bots ?? DEFAULT_TABLE_SETTINGS.bots);
         if (saved.spots !== 2) saved.spots = 1;
+        if (saved.betUnit !== 'minimum') saved.betUnit = 'bankroll';
         const s = get();
         const settings = { ...s.settings, ...saved };
         // Before the first hand of a visit, start from the saved starting chips.

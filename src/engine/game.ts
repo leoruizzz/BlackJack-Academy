@@ -57,6 +57,7 @@ export function createGame(options: { rules?: Partial<Rules>; bankroll?: number;
     seen: [],
     shuffleCount: 0,
     bankroll: options.bankroll ?? DEFAULT_BANKROLL,
+    shoeStartBankroll: options.bankroll ?? DEFAULT_BANKROLL,
     phase: 'betting',
     hands: [],
     activeHandIndex: -1,
@@ -110,6 +111,8 @@ function shuffleInto(ctx: Ctx, cards: Card[], reason: ShuffleReason) {
   s.dealtSinceShuffle = 0;
   s.seen = [];
   s.shuffleCount++;
+  // The betting unit is set from the chips you have when a new shoe starts (not mid-round).
+  if (reason !== 'emergency') s.shoeStartBankroll = s.bankroll;
   ctx.events.push({ type: 'shuffle', reason, totalCards: s.totalCards });
 }
 
@@ -567,7 +570,7 @@ export function configureTable(state: GameState, partial: Partial<TableSetup>): 
 
 export function resetBankroll(state: GameState, amount = DEFAULT_BANKROLL): GameState {
   assertBetweenRounds(state);
-  return { ...clone(state), bankroll: amount };
+  return { ...clone(state), bankroll: amount, shoeStartBankroll: amount };
 }
 
 /** Cards the player has not seen (includes the dealer's hidden hole card). */
